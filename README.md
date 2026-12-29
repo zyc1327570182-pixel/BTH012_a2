@@ -26,3 +26,10 @@ The flat ESLint configuration invokes the supplied neostandard factory with
 browser and Node globals. The workflow grants checkout read access.
 AI assistance included the design, code, tests, debugging, original SVG icons
 and the generated coastal illustration.
+
+## Publishing updates
+
+The course workflow checks main and packages html/. The repository allows
+deployments from gh-pages. After the checks pass, run
+`git subtree push --prefix=html origin gh-pages` from the project root.
+GitHub's Pages build and deployment workflow publishes that branch.
