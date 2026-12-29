@@ -1,4 +1,4 @@
-import { World } from './World.js'
+import { World, size } from './World.js'
 import { Player } from './Player.js'
 
 export class Game {
@@ -6,43 +6,32 @@ export class Game {
     this.state = 'welcome'
   }
 
-  start () {
-    this.world = new World()
+  start (random = Math.random) {
+    this.world = new World(random)
     this.player = new Player(this.world.start)
+    this.world.updateView(this.player.location, true)
     this.state = 'playing'
-    this.turns = 20
-    this.message = 'Find all three lanterns before dawn.'
   }
 
-  move (direction) {
+  // Lab 6 movePlayer receives a direction here so touch and keys use the same rules.
+  movePlayer (direction) {
     if (this.state !== 'playing') return
-    const next = this.world.neighbour(this.player.location, direction)
-    if (!next) {
-      this.message = 'Blocked passage. Try another heading.'
-      return
+    let { x, y } = this.player.location
+    switch (direction) {
+      case 'up': y--; break
+      case 'down': y++; break
+      case 'left': x--; break
+      case 'right': x++; break
+      default: return
     }
-    this.turns--
-    this.message = next.enter(this.player) || 'Clear water. Hold your course.'
-    this.checkOutcome()
+    if (x < 0 || x >= size || y < 0 || y >= size) return
+    this.world.updateView(this.player.location, false)
+    this.world.mapData[y][x].enter(this.player)
+    this.world.updateView(this.player.location, true)
+    if (this.isOver()) this.state = 'won'
   }
 
-  checkOutcome () {
-    const atBeacon = this.player.location.kind === 'beacon'
-    const missing = 3 - this.player.inventory.length
-    // Docking on the last move still counts, provided the boat is afloat.
-    if (this.player.health === 0) {
-      this.state = 'lost'
-      this.message = 'The last whirlpool broke the hull.'
-    } else if (atBeacon && missing === 0) {
-      this.state = 'won'
-      this.message = 'All three lights are burning. The fleet can come home.'
-    } else if (this.turns === 0) {
-      this.state = 'lost'
-      this.message = 'Dawn arrived before the beacon was lit.'
-    } else if (atBeacon) {
-      this.message = 'Still missing ' + missing + (missing === 1 ? ' lantern.' : ' lanterns.')
-    } else if (missing === 0 && !this.player.location.hazards.length) {
-      this.message = 'All three aboard! Sail to the lighthouse.'
-    }
+  isOver () {
+    return this.player.location === this.world.end
   }
 }

@@ -4,7 +4,7 @@ export class Item {
     this.description = description
   }
 
-  static lantern () {
-    return new Item('Lantern', 'A light for the lighthouse beacon.')
+  static gem () {
+    return new Item('Blue gem', 'The treasure hidden on the map.')
   }
 }

@@ -1,15 +1,16 @@
 export class Player {
   constructor (start) {
     this.location = start
-    this.health = 3
     this.inventory = []
+    this.steps = 0
+    this.snowCrossings = 0
   }
 
   collect (item) {
     this.inventory.push(item)
   }
 
-  damage () {
-    this.health = Math.max(0, this.health - 1)
+  travelCost () {
+    return this.steps + this.snowCrossings
   }
 }
