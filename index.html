@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#04172e">
+  <title>Tidekeeper · The lantern voyage</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="./assets/boat.svg">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <header>
+    <div class="mark"><span aria-hidden="true">✦</span> NORTH STAR BAY</div>
+    <nav aria-label="Game options">
+      <button id="restart" data-action="start" hidden>↻ &nbsp; Restart</button>
+      <button data-action="help" aria-label="How to play" title="How to play">?</button>
+      <button id="full" data-action="full" aria-label="Enter fullscreen" title="Fullscreen (F)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <section id="intro">
+      <div class="overline">A moonlit voyage</div>
+      <h1 id="title">Tidekeeper</h1>
+      <p id="story">Three lanterns are adrift. Gather them and light the lighthouse before dawn to guide the fleet home.</p>
+      <button class="primary" id="start" data-action="start">Set sail</button>
+      <small>or press <kbd>Enter</kbd></small>
+    </section>
+    <section id="voyage" hidden aria-label="Voyage">
+      <div class="chart">
+        <div class="stats">
+          <span>Hull <b id="health"></b></span>
+          <span>Lanterns <b id="lights"></b></span>
+          <span>Moves left <b id="turns"></b></span>
+        </div>
+        <div id="map" role="group" aria-label="Sea chart, eight columns and six rows"></div>
+        <p id="log" role="status"></p>
+      </div>
+      <aside>
+        <h2>Tidekeeper</h2>
+        <p>Collect three lanterns and reach the lighthouse.</p>
+        <ul>
+          <li><img src="./assets/lantern.svg" alt="">Lantern</li>
+          <li><img src="./assets/beacon.svg" alt="">Lighthouse</li>
+          <li><img src="./assets/storm.svg" alt="">Whirlpool −1</li>
+          <li><img src="./assets/rock.svg" alt="">Blocked</li>
+        </ul>
+        <div class="pad" aria-label="Steer">
+          <button data-action="up" aria-label="North">↑</button>
+          <button data-action="left" aria-label="West">←</button>
+          <button data-action="down" aria-label="South">↓</button>
+          <button data-action="right" aria-label="East">→</button>
+        </div>
+        <small>Arrow keys or WASD</small>
+      </aside>
+    </section>
+  </main>
+  <dialog id="help" aria-labelledby="guide">
+    <h2 id="guide">How to play</h2>
+    <p>You have <strong>20 moves</strong> and <strong>3 hull points</strong>. Sail onto each golden lantern to collect it. Reach the lighthouse with all three by your final move.</p>
+    <p>Use the arrow keys, WASD or the on-screen arrows. Each whirlpool entry costs one hull point. Rocks and chart edges block passage without costing a move.</p>
+    <p>Press F for fullscreen. Use Restart to begin a fresh voyage.</p>
+    <form method="dialog"><button class="primary">Got it</button></form>
+  </dialog>
+  <output id="notice" role="status"></output>
+</body>
+</html>
