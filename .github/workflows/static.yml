@@ -1,4 +1,4 @@
-name: Check Tidekeeper
+name: Check Treasure Map
 
 on:
   push:

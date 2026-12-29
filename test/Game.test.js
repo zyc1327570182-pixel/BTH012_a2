@@ -1,58 +1,55 @@
 import { describe, it, expect } from 'vitest'
 import { Game } from '../html/src/Game.js'
 
-const safeRoute = 'URUUUDDRRDRUURRRUU'
-
-function sail (route) {
+// Set the compass at (0, 0), the gem at (2, 0) and all other cells to coral.
+function round () {
+  const coords = [0, 0, 2 / 15, 0]
   const game = new Game()
-  game.start()
-  for (const step of route) {
-    game.move({ U: 'up', L: 'left', D: 'down', R: 'right' }[step])
-  }
+  game.start(() => coords.shift() ?? 0)
   return game
 }
 
 describe('Game', () => {
-  it('waits for start and resets all voyage state on replay', () => {
+  it('waits for start and lights the compass and its neighbours', () => {
     const game = new Game()
-    game.move('up')
+    game.movePlayer('right')
     expect(game.state).toBe('welcome')
-    game.start()
-    game.move('right')
-    game.start()
-    expect(game).toEqual(sail(''))
+    const active = round()
+    expect(active.player.location).toBe(active.world.start)
+    expect(active.world.start.visible).toBe(true)
+    expect(active.world.mapData[1][1].halfVisible).toBe(true)
   })
 
-  it('ignores unknown moves, chart edges and rocks without using a turn', () => {
-    const game = sail('URUUU')
-    game.move('up')
-    game.move('jump')
-    expect(game.turns).toBe(15)
-    expect(sail('LD').turns).toBe(20)
+  it('ignores unknown directions and moves beyond the edge', () => {
+    const game = round()
+    for (const key of ['up', 'left', 'jump']) game.movePlayer(key)
+    expect(game.player.steps).toBe(0)
+    expect(game.player.location).toBe(game.world.start)
   })
 
-  it('picks up each lantern once and keeps an early beacon visit playable', () => {
-    expect(sail('URUUUDU').player.inventory).toHaveLength(1)
-    const game = sail('URUUURRDRRRRUU')
-    expect(game.state).toBe('playing')
-    expect(game.message).toMatch(/missing/)
-  })
-
-  it('wins at the beacon with three lanterns even on the last turn', () => {
-    const game = sail('UD' + safeRoute)
-    expect(game.turns).toBe(0)
+  it('wins only on the gem and freezes movement after collection', () => {
+    const game = round()
+    game.movePlayer('right')
+    expect(game.world.end.halfVisible).toBe(true)
+    expect(game.isOver()).toBe(false)
+    game.movePlayer('right')
+    expect(game.isOver()).toBe(true)
     expect(game.state).toBe('won')
-    expect(game.player.health).toBe(3)
-    game.move('left')
-    expect(game.player.location.kind).toBe('beacon')
+    expect(game.player.inventory[0].name).toBe('Blue gem')
+    game.movePlayer('down')
+    expect(game.player.steps).toBe(2)
+    expect(game.player.location).toBe(game.world.end)
   })
 
-  it('ends the voyage on a wreck or when the twentieth move falls short', () => {
-    const wreck = sail('RLRLRL')
-    expect(wreck.state).toBe('lost')
-    expect(wreck.turns).toBe(15)
-    const dawn = sail('UD'.repeat(10))
-    expect(dawn.state).toBe('lost')
-    expect(dawn.player.health).toBe(3)
+  it('restores a fresh world, empty inventory and zero travel cost on replay', () => {
+    const game = round()
+    const old = game.world
+    game.movePlayer('right')
+    game.movePlayer('right')
+    game.start(() => 0.5)
+    expect(game.state).toBe('playing')
+    expect(game.world).not.toBe(old)
+    expect(game.player.inventory).toEqual([])
+    expect(game.player.travelCost()).toBe(0)
   })
 })

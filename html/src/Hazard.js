@@ -1,11 +1,11 @@
 export class Hazard {
   constructor () {
-    this.name = 'Whirlpool'
-    this.description = 'The current tears a plank from the hull.'
+    this.name = 'Snow mountain'
+    this.description = 'Each crossing costs one extra travel point.'
   }
 
   apply (player) {
-    player.damage()
-    return this.name + '! ' + this.description
+    // Snow changes the final travel cost but never blocks the original search.
+    player.snowCrossings++
   }
 }

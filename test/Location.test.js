@@ -3,17 +3,15 @@ import { Location } from '../html/src/Location.js'
 import { Player } from '../html/src/Player.js'
 
 describe('Location', () => {
-  it('transfers loot only once but applies a whirlpool on every entry', () => {
-    const light = new Location(1, 1, 'L')
-    const storm = new Location(2, 1, '~')
-    const player = new Player(light)
-    light.enter(player)
-    light.enter(player)
-    expect(light.items).toHaveLength(0)
+  it('moves the player, transfers the gem once and applies snow on each entry', () => {
+    const gem = new Location(1, 1, 'gem')
+    const snow = new Location(2, 1, 'snow_mountain')
+    const player = new Player(null)
+    for (const cell of [gem, snow, gem, snow]) cell.enter(player)
+    expect(player.location).toBe(snow)
+    expect(gem.items).toHaveLength(0)
     expect(player.inventory).toHaveLength(1)
-    storm.enter(player)
-    storm.enter(player)
-    expect(player.health).toBe(1)
-    expect(storm.hazards).toHaveLength(1)
+    expect(player.steps).toBe(4)
+    expect(player.snowCrossings).toBe(2)
   })
 })

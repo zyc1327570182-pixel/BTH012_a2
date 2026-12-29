@@ -5,54 +5,58 @@ import { render } from '../html/src/view.js'
 
 function element () {
   const handlers = {}
+  const children = []
   return {
     handlers,
+    children,
+    dataset: {},
     addEventListener (type, handle) { handlers[type] = handle },
     setAttribute: vi.fn(),
     classList: { toggle: vi.fn() },
-    focus: vi.fn(),
+    close: vi.fn(),
     showModal: vi.fn(),
-    replaceChildren: vi.fn(),
-    append: vi.fn()
+    replaceChildren () { children.length = 0 },
+    append (child) { children.push(child) }
   }
 }
 
 function browser () {
   const nodes = {}
   const get = id => (nodes[id] ??= element())
-  const up = { ...element(), dataset: { action: 'up' } }
+  const start = { ...element(), dataset: { action: 'start' } }
   const win = element()
   const doc = {
     ...element(),
-    body: element(),
     documentElement: { requestFullscreen: vi.fn() },
     exitFullscreen: vi.fn(),
     getElementById: get,
     createElement: element,
-    querySelectorAll: () => [up]
+    querySelectorAll: () => [start]
   }
-  return { doc, win, get, up }
+  return { doc, win, get, start }
 }
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Browser controls', () => {
-  it('routes Enter, WASD, arrows and touch button clicks to the game', () => {
-    const { doc, win, get, up } = browser()
+  it('routes keys, adjacent taps and swipes while rejecting distant taps and repeats', () => {
+    const { doc, win, get } = browser()
     const game = new Game()
     const refresh = vi.fn()
     bindControls(win, doc, game, refresh)
+    game.start(() => 0.5)
     const key = (key, repeat = false) => win.handlers.keydown({ key, repeat, target: {}, preventDefault: vi.fn() })
-    key('Enter')
     key('W')
     key('ArrowRight')
-    up.handlers.click()
-    expect(game.player.location).toBe(game.world.rows[3][1])
-    key('x')
     key('w', true)
-    get('help').open = true
-    key('s')
-    up.handlers.click()
+    const events = get('map').handlers
+    events.click({ target: { dataset: { x: '1', y: '1' } } })
+    events.click({ target: { dataset: { x: '9', y: '6' } } })
+    events.touchstart({ touches: [{ clientX: 10, clientY: 20 }] })
+    const preventDefault = vi.fn()
+    events.touchend({ changedTouches: [{ clientX: 10, clientY: 70 }], preventDefault })
+    expect(preventDefault).toHaveBeenCalledOnce()
+    expect(game.player.location).toBe(game.world.mapData[7][9])
     expect(refresh).toHaveBeenCalledTimes(4)
   })
 
@@ -69,38 +73,36 @@ describe('Browser controls', () => {
     doc.fullscreenElement = null
     doc.documentElement.requestFullscreen.mockRejectedValue(new Error('Denied'))
     await toggleFullscreen(doc)
-    expect(get('notice').textContent).toContain('unavailable')
+    expect(get('notice').textContent).toContain('全屏')
   })
 
-  it('boots with mock window and document and restores focus after help', async () => {
-    const { doc, win, get } = browser()
+  it('starts from the welcome page with mocked window and document', async () => {
+    const { doc, win, get, start } = browser()
     vi.stubGlobal('document', doc)
     vi.stubGlobal('window', win)
     await import('../html/src/main.js')
-    expect(get('voyage').hidden).toBe(true)
-    get('help').handlers.close()
-    expect(get('start').focus).toHaveBeenCalledOnce()
+    expect(get('board').hidden).toBe(true)
     win.handlers.keydown({ key: 'Enter', target: {}, preventDefault: vi.fn() })
-    expect(get('voyage').hidden).toBe(false)
+    expect(get('board').hidden).toBe(false)
+    start.handlers.click()
+    expect(get('map').children).toHaveLength(225)
   })
 })
 
 describe('View', () => {
-  it('renders all cells, the hull, the lantern count and the end screen', () => {
+  it('renders the original tiles, hides unexplored labels and shows the result', () => {
     const { doc, get } = browser()
     const game = new Game()
-    game.start()
+    game.start(() => 0)
     render(doc, game)
-    const cells = get('map').append.mock.calls.map(([tile]) => tile.className)
-    expect(cells).toHaveLength(48)
-    expect(cells.filter(s => s.includes('here'))).toHaveLength(1)
-    expect(cells.filter(s => s.includes('lantern'))).toHaveLength(3)
-    expect(get('lights').textContent).toBe('0 / 3')
-    expect(get('health').textContent).toBe('♥♥♥')
-    for (const direction of ['right', 'left', 'right', 'left', 'right']) game.move(direction)
+    const tiles = get('map').children
+    expect(tiles[0].src).toBe('./assets/compass.png')
+    expect(tiles[0].classList.toggle).toHaveBeenCalledWith('current', true)
+    expect(tiles[15].alt).toBe('gem')
+    expect(tiles[224].alt).toBe('')
+    game.movePlayer('down')
     render(doc, game)
-    expect(get('title').textContent).toBe('Lost at sea')
-    expect(get('voyage').hidden).toBe(true)
-    expect(get('start').textContent).toBe('Sail again')
+    expect(get('finish').showModal).toHaveBeenCalledOnce()
+    expect(get('result').textContent).toContain('1 步')
   })
 })

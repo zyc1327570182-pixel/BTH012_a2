@@ -3,19 +3,20 @@ import { Player } from '../html/src/Player.js'
 import { Item } from '../html/src/Item.js'
 
 describe('Player', () => {
-  it('starts at port with an empty hold and stores collected objects', () => {
-    const port = { x: 0, y: 5 }
-    const player = new Player(port)
-    expect(player.location).toBe(port)
+  it('starts at the compass and keeps the collected item by reference', () => {
+    const start = { x: 3, y: 7 }
+    const player = new Player(start)
+    expect(player.location).toBe(start)
     expect(player.inventory).toEqual([])
-    const item = Item.lantern()
+    const item = Item.gem()
     player.collect(item)
     expect(player.inventory[0]).toBe(item)
   })
 
-  it('never allows hull strength below zero', () => {
+  it('adds snow crossings to the number of successful steps', () => {
     const player = new Player(null)
-    for (let i = 0; i < 5; i++) player.damage()
-    expect(player.health).toBe(0)
+    player.steps = 7
+    player.snowCrossings = 2
+    expect(player.travelCost()).toBe(9)
   })
 })
